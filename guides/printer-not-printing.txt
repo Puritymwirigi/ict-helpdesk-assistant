@@ -1,0 +1,4 @@
+Title: Printer not printing
+Check: Is the paper tray empty, is the waste box full, is the toner empty, is there a paper jam?
+Steps: add papers to the tray, replace the waste box, replace the toner, remove the paper jam.
+Call ICT if: The printer is still not printing.

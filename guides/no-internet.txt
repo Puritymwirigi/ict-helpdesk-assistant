@@ -1,0 +1,4 @@
+Title: Computer has no internet
+Check: Is the cable plugged in, or is Wi-Fi on?
+Steps: Restart the computer. Check whether nearby computers are also offline.
+Call ICT if: Several computers are offline.
