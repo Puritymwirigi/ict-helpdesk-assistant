@@ -23,7 +23,7 @@ python -m streamlit run app.py
 ```
 
 ## Limitations
-- Needs an internet connection
+- Without internet, gives only basic word-matched guides
 - Has only a few guides
 - Not yet used by hospital staff
 - Answers can be slow or wrong

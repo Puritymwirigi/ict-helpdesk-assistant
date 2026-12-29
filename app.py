@@ -29,5 +29,23 @@ Question: {question}"""
             reply = client.interactions.create(model="gemini-3.1-flash-lite", input=prompt)
         st.write(reply.output_text)
     except Exception as error:
-        st.error("The assistant could not answer. Please call ICT.")
         print(error)
+        st.warning("The AI is unavailable. Showing the closest guide. If it doesn't fit, call ICT.")
+
+        import re
+        ignore = {"a", "an", "the", "is", "are", "my", "i", "it", "to", "on", "or", "and", "of", "not", "no", "has", "working"}
+
+        def words(text):
+            return set(re.findall(r"[a-z0-9]+", text.lower())) - ignore
+
+        best_text, best_score = None, 0
+        for guide in folder.glob("*.txt"):
+            text = guide.read_text(encoding="utf-8-sig", errors="replace")
+            score = len(words(question) & words(guide.stem + " " + text))
+            if score > best_score:
+                best_text, best_score = text, score
+
+        if best_text:
+            st.text(best_text)
+        else:
+            st.write("No matching guide. Please call ICT.")
