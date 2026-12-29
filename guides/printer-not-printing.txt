@@ -1,4 +1,5 @@
 Title: Printer not printing
-Check: Is the paper tray empty, is the waste box full, is the toner empty, is there a paper jam?
-Steps: add papers to the tray, replace the waste box, replace the toner, remove the paper jam.
-Call ICT if: The printer is still not printing.
+Problem: Nothing comes out, printer offline, jobs stuck, paper jam or faded print.
+Check: Is the printer on? Is the cable or network connected? Is the correct printer selected? Is there paper? Is the toner low? Is the waste box full? Is there an error on the printer screen?
+Steps: Turn the printer on. Reconnect its cable. Select the correct printer. Cancel stuck jobs in the print queue. Restart the printer and computer. Add paper, gently remove jammed paper, or replace the toner or waste box.
+Call ICT if: It still does not print, the jam keeps returning, or an error stays on the screen.

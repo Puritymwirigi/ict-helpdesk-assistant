@@ -1,0 +1,4 @@
+Title: Computer not turning on or black screen
+Check: Is the power cable connected? Is the socket on? Is the monitor on?
+Steps: Reconnect the power and screen cables. Try a socket you know works. Press the power button.
+Call ICT if: It stays off or black. Call immediately, and unplug only if safe, if you smell burning or see smoke.

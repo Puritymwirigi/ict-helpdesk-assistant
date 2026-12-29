@@ -1,0 +1,4 @@
+Title: Tablet not connecting
+Check: Is Wi-Fi on? Is aeroplane mode off? Is it on the correct network? Is the battery charged?
+Steps: Turn Wi-Fi off and on. Restart the tablet. Move closer to the access point.
+Call ICT if: It still cannot connect, or several tablets are affected.
