@@ -1,0 +1,5 @@
+Title: Intercom not working
+Problem: No dial tone, cannot make or receive calls, phone not ringing, or poor sound.
+Check: Is the handset properly placed? Are all cables firmly connected? Does the phone have power? Is the volume turned down or the ringer off? Are you dialling the correct extension?
+Steps: Reconnect the handset cord and line cable. Restart the phone by unplugging its power or network cable for 10 seconds. Turn up the volume. Try calling another extension.
+Call ICT if: The phone still does not work, several phones are affected, or a cable or handset is damaged. In an urgent case, use another phone while you wait.
