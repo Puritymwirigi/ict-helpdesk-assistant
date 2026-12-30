@@ -22,8 +22,10 @@ $env:GEMINI_API_KEY="your-key"
 python -m streamlit run app.py
 ```
 
+## Feedback log
+The app records the guide used, response time and whether the answer helped.
+It does not save the text of the question.
 ## Limitations
 - Without internet, gives only basic word-matched guides
-- Has only a few guides
 - Not yet used by hospital staff
 - Answers can be slow or wrong

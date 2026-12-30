@@ -1,51 +1,90 @@
+import csv
+import re
+import time
+from datetime import datetime
 from pathlib import Path
 import streamlit as st
 from google import genai
 
+MODEL = "gemini-3.8-flash"
+here = Path(__file__).parent
+log_file = here / "log.csv"
+files = list((here / "guides").glob("*.txt"))
+texts = {g.stem: g.read_text(encoding="utf-8-sig", errors="replace") for g in files}
+guides = "".join(f"\n--- {name} ---\n{text}\n" for name, text in texts.items())
+ignore = {"a", "an", "the", "is", "are", "my", "i", "it", "to", "on", "or", "and", "of", "not", "no", "has", "working"}
+
+@st.cache_resource
+def get_client():
+    return genai.Client()
+
+def words(text):
+    return set(re.findall(r"[a-z0-9]+", text.lower())) - ignore
+
+def closest_guide(question):
+    scores = {name: len(words(question) & words(name + " " + text)) for name, text in texts.items()}
+    best = max(scores, key=scores.get, default=None)
+    return best if best and scores[best] > 0 else None
+
+def save_row(row):
+    new = not log_file.exists()
+    with log_file.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        if new:
+            writer.writerow(["id", "guide", "seconds", "source", "solved"])
+        writer.writerow(row)
+
 st.title("ICT Help Desk Assistant")
 st.caption("Do not enter patient details.")
-
-folder = Path(__file__).parent / "guides"
-guides = ""
-for guide in folder.glob("*.txt"):
-    text = guide.read_text(encoding="utf-8-sig", errors="replace")
-    guides += f"\n--- {guide.stem} ---\n{text}\n"
-
 question = st.text_input("What is the problem?")
 
 if st.button("Ask") and question:
     prompt = f"""You are a hospital IT help desk assistant.
 Answer using only the guides below, in short numbered steps.
-Name the guide you used.
+Start with "Guide used: " and the exact guide name.
 If no guide covers the problem, say: I don't have a guide for that. Please call ICT.
 
 Guides:
 {guides}
 
 Question: {question}"""
+    start = time.time()
     try:
         with st.spinner("Please wait..."):
-            client = genai.Client()
-            reply = client.interactions.create(model="gemini-3.1-flash-lite", input=prompt)
-        st.write(reply.output_text)
+            reply = get_client().interactions.create(model="gemini-3.1-flash-lite", input=prompt)
+        answer = reply.output_text
+        used = next((n for n in texts if n in answer.lower()), "none")
+        source = "AI"
     except Exception as error:
         print(error)
+        name = closest_guide(question)
+        used = name or "none"
+        answer = texts[name] if name else "No matching guide. Please call ICT."
+        source = "offline"
+    st.session_state.result = {
+        "id": datetime.now().isoformat(timespec="seconds"),
+        "guide": used,
+        "seconds": round(time.time() - start, 1),
+        "source": source,
+        "answer": answer,
+        "rated": False,
+    }
+    r = st.session_state.result
+    save_row([r["id"], r["guide"], r["seconds"], r["source"], ""])
+
+if "result" in st.session_state:
+    r = st.session_state.result
+    if r["source"] == "offline":
         st.warning("The AI is unavailable. Showing the closest guide. If it doesn't fit, call ICT.")
-
-        import re
-        ignore = {"a", "an", "the", "is", "are", "my", "i", "it", "to", "on", "or", "and", "of", "not", "no", "has", "working"}
-
-        def words(text):
-            return set(re.findall(r"[a-z0-9]+", text.lower())) - ignore
-
-        best_text, best_score = None, 0
-        for guide in folder.glob("*.txt"):
-            text = guide.read_text(encoding="utf-8-sig", errors="replace")
-            score = len(words(question) & words(guide.stem + " " + text))
-            if score > best_score:
-                best_text, best_score = text, score
-
-        if best_text:
-            st.text(best_text)
-        else:
-            st.write("No matching guide. Please call ICT.")
+    st.markdown(r["answer"])
+    st.caption(f"Answered in {r['seconds']} seconds")
+    if not r["rated"]:
+        st.write("Did this solve your problem?")
+        yes, no = st.columns(2)
+        choice = "yes" if yes.button("Yes") else "no" if no.button("No") else None
+        if choice:
+            save_row([r["id"], r["guide"], r["seconds"], r["source"], choice])
+            r["rated"] = True
+            st.rerun()
+    else:
+        st.success("Thank you. If the problem continues, call ICT.")
