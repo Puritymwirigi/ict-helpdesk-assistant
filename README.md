@@ -1,19 +1,25 @@
 # ICT Help Desk Assistant
 
-A prototype that answers common hospital IT questions using short written guides.
+A working prototype that helps hospital staff solve common IT problems.
 
 ## Why I built it
 I work as an ICT Officer in a hospital, where staff need quick help with everyday IT problems.
 
-## How it works
-The app reads the text files in the `guides` folder and sends them with the
-user's question to the Gemini API, which answers from those guides.
-Built with Python and Streamlit, with AI help for coding.
+## What it does
+- Takes a problem typed in everyday language
+- Answers from written ICT guides, covering internet, printers, tablets, computers, passwords and the intercom
+- Is instructed to refer the user to ICT when no guide fits
+- Shows the closest guide by word matching if the AI is unavailable
+- Shows how long each answer took
+- Lets users tick the steps that worked and say whether the problem was solved
+- Logs the guide used, response time and feedback, without saving the question
 
-## Testing so far
-| Question | Word matching | AI version |
-|---|---|---|
-| nothing comes out when I send a document | No guide found | Printer guide |
+## How it improved
+My first version matched words only, and missed "nothing comes out when I send a document".
+The AI version picked the printer guide for the same question.
+
+## Built with
+Python, Streamlit and the Gemini API, with AI help for coding.
 
 ## How to run it
 ```
@@ -22,10 +28,7 @@ $env:GEMINI_API_KEY="your-key"
 python -m streamlit run app.py
 ```
 
-## Feedback log
-The app records the guide used, response time and whether the answer helped.
-It does not save the text of the question.
-## Limitations
-- Without internet, gives only basic word-matched guides
-- Not yet used by hospital staff
-- Answers can be slow or wrong
+## Current limitations and next steps
+- A prototype, not yet used by hospital staff: next, a small trial with approval
+- Full answers need internet: offline results are basic and can be wrong
+- AI answers can be slow or mistaken: keep testing and improving the guides
