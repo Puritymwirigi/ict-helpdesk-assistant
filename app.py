@@ -31,7 +31,7 @@ def save_row(row):
     with log_file.open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         if new:
-            writer.writerow(["id", "guide", "seconds", "source", "solved"])
+            writer.writerow(["id", "guide", "seconds", "source", "solved", "worked"])
         writer.writerow(row)
 
 st.title("ICT Help Desk Assistant")
@@ -79,11 +79,17 @@ if "result" in st.session_state:
     st.markdown(r["answer"])
     st.caption(f"Answered in {r['seconds']} seconds")
     if not r["rated"]:
+        line = next((l for l in texts.get(r["guide"], "").splitlines() if l.startswith("Steps:")), "")
+        steps = [s for s in re.split(r"(?<=\.)\s+", line.removeprefix("Steps:").strip()) if s]
+        if steps:
+            st.write("Tick what worked:")
+        ticked = [s for i, s in enumerate(steps) if st.checkbox(s, key=f"{r['id']}-{i}")]
         st.write("Did this solve your problem?")
         yes, no = st.columns(2)
         choice = "yes" if yes.button("Yes") else "no" if no.button("No") else None
         if choice:
-            save_row([r["id"], r["guide"], r["seconds"], r["source"], choice])
+            worked = "; ".join(ticked) if choice == "yes" else ""
+            save_row([r["id"], r["guide"], r["seconds"], r["source"], choice, worked])
             r["rated"] = True
             st.rerun()
     else:
