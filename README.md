@@ -14,6 +14,7 @@ I work as an ICT Officer in a hospital, where staff need quick help with everyda
 - Lets users tick the steps that worked, or "None of these worked"
 - Logs the department, guide used, response time and feedback
 - Saves unsolved problems as tickets for ICT follow-up
+- Gives the ICT team a backlog page showing open and closed tickets, their department and age, with a "Mark fixed" button
 
 ## How it improved
 - Word matching missed "nothing comes out when I send a document"; the AI version picked the printer guide.
@@ -28,6 +29,7 @@ Python, Streamlit and the Gemini API, with AI help for coding.
 pip install -r requirements.txt
 $env:GEMINI_API_KEY="your-key"
 python -m streamlit run app.py
+To open the ICT backlog page, run `python -m streamlit run ict.py` in a second terminal.
 ```
 
 ## Limitations
@@ -36,6 +38,5 @@ python -m streamlit run app.py
 - AI answers can be mistaken
 
 ## Next steps
-- A backlog page for the ICT team
 - A database and logins
 - A small trial with approval
