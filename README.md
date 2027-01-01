@@ -11,12 +11,16 @@ I work as an ICT Officer in a hospital, where staff need quick help with everyda
 - Is instructed to refer the user to ICT when no guide fits
 - Shows the closest guide by word matching if the AI is unavailable
 - Shows how long each answer took
-- Lets users tick the steps that worked and say whether the problem was solved
+- Lets users tick the steps that worked, or "None of these worked", which tells them to call ICT
 - Logs the guide used, response time and feedback, without saving the question
 
 ## How it improved
 My first version matched words only, and missed "nothing comes out when I send a document".
 The AI version picked the printer guide for the same question.
+
+Testing also showed that the tick boxes did not appear when the answer wrote
+"Printer not printing" instead of the file name. I fixed this with AI help, by
+treating spaces and hyphens as the same.
 
 ## Built with
 Python, Streamlit and the Gemini API, with AI help for coding.
