@@ -53,7 +53,8 @@ Question: {question}"""
         with st.spinner("Please wait..."):
             reply = get_client().interactions.create(model="gemini-3.1-flash-lite", input=prompt)
         answer = reply.output_text
-        used = next((n for n in texts if n in answer.lower()), "none")
+        first_line = answer.strip().split("\n")[0].lower().replace("-", " ")
+        used = next((n for n in texts if n.replace("-", " ") in first_line), "none")
         source = "AI"
     except Exception as error:
         print(error)
@@ -81,14 +82,26 @@ if "result" in st.session_state:
     if not r["rated"]:
         line = next((l for l in texts.get(r["guide"], "").splitlines() if l.startswith("Steps:")), "")
         steps = [s for s in re.split(r"(?<=\.)\s+", line.removeprefix("Steps:").strip()) if s]
+        ticked, none_worked, choice = [], False, None
         if steps:
             st.write("Tick what worked:")
-        ticked = [s for i, s in enumerate(steps) if st.checkbox(s, key=f"{r['id']}-{i}")]
-        st.write("Did this solve your problem?")
-        yes, no = st.columns(2)
-        choice = "yes" if yes.button("Yes") else "no" if no.button("No") else None
+            ticked = [s for i, s in enumerate(steps) if st.checkbox(s, key=f"{r['id']}-{i}")]
+            none_worked = st.checkbox("None of these worked", key=f"{r['id']}-none")
+
+        if none_worked:
+            st.error("Please call ICT for help.")
+            if st.button("Send feedback"):
+                choice = "no"
+        else:
+            st.write("Did this solve your problem?")
+            yes, no = st.columns(2)
+            if yes.button("Yes"):
+                choice = "yes"
+            if no.button("No"):
+                choice = "no"
+
         if choice:
-            worked = "; ".join(ticked) if choice == "yes" else ""
+            worked = "none" if none_worked else "; ".join(ticked) if choice == "yes" else ""
             save_row([r["id"], r["guide"], r["seconds"], r["source"], choice, worked])
             r["rated"] = True
             st.rerun()
