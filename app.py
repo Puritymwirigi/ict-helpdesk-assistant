@@ -6,39 +6,51 @@ from pathlib import Path
 import streamlit as st
 from google import genai
 
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-3.1-flash-lite"  # use your faster model here if you switched
+DEPARTMENTS = ["Outpatient", "Inpatient", "Maternity", "Laboratory", "Pharmacy",
+               "Radiology", "Records", "Accounts", "Administration", "Theatre", "Maintenance", "Security", "Other"]
+
 here = Path(__file__).parent
-log_file = here / "log.csv"
 files = list((here / "guides").glob("*.txt"))
 texts = {g.stem: g.read_text(encoding="utf-8-sig", errors="replace") for g in files}
-guides = "".join(f"\n--- {name} ---\n{text}\n" for name, text in texts.items())
+guides = "".join(f"\n--- {n} ---\n{t}\n" for n, t in texts.items())
 ignore = {"a", "an", "the", "is", "are", "my", "i", "it", "to", "on", "or", "and", "of", "not", "no", "has", "working"}
 
 @st.cache_resource
 def get_client():
-    return genai.Client()
+    return genai.Client(http_options={"timeout": 15000})
 
 def words(text):
     return set(re.findall(r"[a-z0-9]+", text.lower())) - ignore
 
 def closest_guide(question):
-    scores = {name: len(words(question) & words(name + " " + text)) for name, text in texts.items()}
+    scores = {n: len(words(question) & words(n + " " + t)) for n, t in texts.items()}
     best = max(scores, key=scores.get, default=None)
     return best if best and scores[best] > 0 else None
 
-def save_row(row):
-    new = not log_file.exists()
-    with log_file.open("a", newline="", encoding="utf-8") as f:
+def append_row(name, header, row):
+    path = here / name
+    new = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         if new:
-            writer.writerow(["id", "guide", "seconds", "source", "solved", "worked"])
+            writer.writerow(header)
         writer.writerow(row)
+
+def log(r, solved="", worked=""):
+    append_row("log.csv", ["id", "department", "guide", "seconds", "source", "solved", "worked"],
+               [r["id"], r["department"], r["guide"], r["seconds"], r["source"], solved, worked])
 
 st.title("ICT Help Desk Assistant")
 st.caption("Do not enter patient details.")
+department = st.selectbox("Your department", DEPARTMENTS, index=None, placeholder="Choose one")
 question = st.text_input("What is the problem?")
+ask = st.button("Ask")
 
-if st.button("Ask") and question:
+if ask and not (department and question):
+    st.session_state.pop("result", None)
+    st.warning("Choose your department and type the problem.")
+elif ask:
     prompt = f"""You are a hospital IT help desk assistant.
 Answer using only the guides below, in short numbered steps.
 Start with "Guide used: " and the exact guide name.
@@ -51,27 +63,22 @@ Question: {question}"""
     start = time.time()
     try:
         with st.spinner("Please wait..."):
-            reply = get_client().interactions.create(model="gemini-3.1-flash-lite", input=prompt)
+            reply = get_client().interactions.create(model=MODEL, input=prompt)
         answer = reply.output_text
         first_line = answer.strip().split("\n")[0].lower().replace("-", " ")
         used = next((n for n in texts if n.replace("-", " ") in first_line), "none")
         source = "AI"
     except Exception as error:
         print(error)
-        name = closest_guide(question)
-        used = name or "none"
-        answer = texts[name] if name else "No matching guide. Please call ICT."
+        used = closest_guide(question) or "none"
+        answer = texts.get(used, "No matching guide. Please call ICT.")
         source = "offline"
     st.session_state.result = {
-        "id": datetime.now().isoformat(timespec="seconds"),
-        "guide": used,
-        "seconds": round(time.time() - start, 1),
-        "source": source,
-        "answer": answer,
-        "rated": False,
+        "id": datetime.now().isoformat(timespec="seconds"), "department": department,
+        "guide": used, "seconds": round(time.time() - start, 1),
+        "source": source, "answer": answer, "rated": False,
     }
-    r = st.session_state.result
-    save_row([r["id"], r["guide"], r["seconds"], r["source"], ""])
+    log(st.session_state.result)
 
 if "result" in st.session_state:
     r = st.session_state.result
@@ -79,6 +86,7 @@ if "result" in st.session_state:
         st.warning("The AI is unavailable. Showing the closest guide. If it doesn't fit, call ICT.")
     st.markdown(r["answer"])
     st.caption(f"Answered in {r['seconds']} seconds")
+
     if not r["rated"]:
         line = next((l for l in texts.get(r["guide"], "").splitlines() if l.startswith("Steps:")), "")
         steps = [s for s in re.split(r"(?<=\.)\s+", line.removeprefix("Steps:").strip()) if s]
@@ -102,7 +110,10 @@ if "result" in st.session_state:
 
         if choice:
             worked = "none" if none_worked else "; ".join(ticked) if choice == "yes" else ""
-            save_row([r["id"], r["guide"], r["seconds"], r["source"], choice, worked])
+            log(r, choice, worked)
+            if choice == "no":
+                append_row("tickets.csv", ["id", "problem", "place", "status", "closed"],
+                           [r["id"], r["guide"], r["department"], "open", ""])
             r["rated"] = True
             st.rerun()
     else:
