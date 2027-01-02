@@ -6,13 +6,13 @@ from pathlib import Path
 import streamlit as st
 from google import genai
 
-MODEL = "gemini-3.1-flash-lite"  # use your faster model here if you switched
+MODEL = "gemini-3.1-flash-lite"
 DEPARTMENTS = ["Outpatient", "Inpatient", "Maternity", "Laboratory", "Pharmacy",
-               "Radiology", "Records", "Accounts", "Administration", "Theatre", "Maintenance", "Security", "Other"]
+               "Radiology", "Records", "Accounts", "Administration", "Other"]
 
 here = Path(__file__).parent
-files = list((here / "guides").glob("*.txt"))
-texts = {g.stem: g.read_text(encoding="utf-8-sig", errors="replace") for g in files}
+texts = {g.stem: g.read_text(encoding="utf-8-sig", errors="replace")
+         for g in (here / "guides").glob("*.txt")}
 guides = "".join(f"\n--- {n} ---\n{t}\n" for n, t in texts.items())
 ignore = {"a", "an", "the", "is", "are", "my", "i", "it", "to", "on", "or", "and", "of", "not", "no", "has", "working"}
 
@@ -28,32 +28,44 @@ def closest_guide(question):
     best = max(scores, key=scores.get, default=None)
     return best if best and scores[best] > 0 else None
 
-def append_row(name, header, row):
-    path = here / name
+def append_row(filename, row):
+    path = here / filename
     new = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
+        writer = csv.DictWriter(f, fieldnames=row.keys())
         if new:
-            writer.writerow(header)
+            writer.writeheader()
         writer.writerow(row)
 
 def log(r, solved="", worked=""):
-    append_row("log.csv", ["id", "department", "guide", "seconds", "source", "solved", "worked"],
-               [r["id"], r["department"], r["guide"], r["seconds"], r["source"], solved, worked])
+    keys = ["id", "name", "department", "guide", "seconds", "source"]
+    append_row("log.csv", {**{k: r[k] for k in keys}, "solved": solved, "worked": worked})
 
+@st.fragment(run_every="1s")
+def clock():
+    st.markdown(
+        f"<div style='text-align:right;color:#1565C0;font-weight:600'>"
+        f"🕒 {datetime.now():%d %b %Y, %H:%M:%S}</div>",
+        unsafe_allow_html=True,
+    )
+
+clock()
 st.markdown("""
 <div style="background:linear-gradient(135deg,#0D47A1,#42A5F5);padding:24px;border-radius:16px;margin-bottom:20px">
   <div style="color:white;font-size:32px;font-weight:700">💻 ICT Help Desk Assistant</div>
-  <div style="color:#E3F2FD">Quick help for everyday IT problems. Do not enter patient details.</div>
+  <div style="color:#E3F2FD">Quick help for IT problems. Do not enter patient details.</div>
 </div>
 """, unsafe_allow_html=True)
+
+name = st.text_input("Your name")
 department = st.selectbox("Your department", DEPARTMENTS, index=None, placeholder="Choose one")
 question = st.text_input("What is the problem?")
+st.caption("Your name and unsolved problems are shared with the ICT team.")
 ask = st.button("Ask", type="primary", use_container_width=True)
 
-if ask and not (department and question):
+if ask and not (name.strip() and department and question.strip()):
     st.session_state.pop("result", None)
-    st.warning("Choose your department and type the problem.")
+    st.warning("Enter your name, department and problem.")
 elif ask:
     prompt = f"""You are a hospital IT help desk assistant.
 Answer using only the guides below, in short numbered steps.
@@ -78,9 +90,10 @@ Question: {question}"""
         answer = texts.get(used, "No matching guide. Please call ICT.")
         source = "offline"
     st.session_state.result = {
-        "id": datetime.now().isoformat(timespec="seconds"), "department": department,
-        "guide": used, "seconds": round(time.time() - start, 1),
-        "source": source, "answer": answer, "rated": False,
+        "id": datetime.now().isoformat(timespec="seconds"), "name": name.strip(),
+        "department": department, "problem": question.strip(), "guide": used,
+        "seconds": round(time.time() - start, 1), "source": source,
+        "answer": answer, "rated": False,
     }
     log(st.session_state.result)
 
@@ -102,7 +115,7 @@ if "result" in st.session_state:
 
         if none_worked:
             st.error("Please call ICT for help.")
-            if st.button("Send feedback"):
+            if st.button("Send to ICT"):
                 choice = "no"
         else:
             st.write("Did this solve your problem?")
@@ -116,8 +129,10 @@ if "result" in st.session_state:
             worked = "none" if none_worked else "; ".join(ticked) if choice == "yes" else ""
             log(r, choice, worked)
             if choice == "no":
-                append_row("tickets.csv", ["id", "problem", "place", "status", "closed"],
-                           [r["id"], r["guide"], r["department"], "open", ""])
+                append_row("tickets.csv", {
+                    "id": r["id"], "name": r["name"], "department": r["department"],
+                    "problem": r["problem"], "guide": r["guide"],
+                    "status": "open", "closed": "", "fixed_by": ""})
             r["rated"] = True
             st.rerun()
     else:
