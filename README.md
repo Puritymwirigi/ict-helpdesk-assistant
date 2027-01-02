@@ -15,6 +15,7 @@ I work as an ICT Officer in a hospital, where staff need quick help with everyda
 - Logs the department, guide used, response time and feedback
 - Saves unsolved problems as tickets for ICT follow-up
 - Gives the ICT team a backlog page showing open and closed tickets, their department and age, with a "Mark fixed" button
+- Has a blue and white design with a clear "Ask" button
 
 ## How it improved
 - Word matching missed "nothing comes out when I send a document"; the AI version picked the printer guide.
@@ -30,6 +31,7 @@ pip install -r requirements.txt
 $env:GEMINI_API_KEY="your-key"
 python -m streamlit run app.py
 To open the ICT backlog page, run `python -m streamlit run ict.py` in a second terminal.
+Set `GEMINI_API_KEY` again whenever you open a new terminal. Without it, the app shows basic offline guides.
 ```
 
 ## Limitations

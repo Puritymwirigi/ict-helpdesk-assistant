@@ -41,11 +41,15 @@ def log(r, solved="", worked=""):
     append_row("log.csv", ["id", "department", "guide", "seconds", "source", "solved", "worked"],
                [r["id"], r["department"], r["guide"], r["seconds"], r["source"], solved, worked])
 
-st.title("ICT Help Desk Assistant")
-st.caption("Do not enter patient details.")
+st.markdown("""
+<div style="background:linear-gradient(135deg,#0D47A1,#42A5F5);padding:24px;border-radius:16px;margin-bottom:20px">
+  <div style="color:white;font-size:32px;font-weight:700">💻 ICT Help Desk Assistant</div>
+  <div style="color:#E3F2FD">Quick help for everyday IT problems. Do not enter patient details.</div>
+</div>
+""", unsafe_allow_html=True)
 department = st.selectbox("Your department", DEPARTMENTS, index=None, placeholder="Choose one")
 question = st.text_input("What is the problem?")
-ask = st.button("Ask")
+ask = st.button("Ask", type="primary", use_container_width=True)
 
 if ask and not (department and question):
     st.session_state.pop("result", None)
@@ -83,8 +87,8 @@ Question: {question}"""
 if "result" in st.session_state:
     r = st.session_state.result
     if r["source"] == "offline":
-        st.warning("The AI is unavailable. Showing the closest guide. If it doesn't fit, call ICT.")
-    st.markdown(r["answer"])
+        st.warning("The AI couldn't respond. Showing the closest guide. If it doesn't fit, call ICT.")
+    st.markdown(r["answer"].replace("\n", "  \n"))
     st.caption(f"Answered in {r['seconds']} seconds")
 
     if not r["rated"]:
